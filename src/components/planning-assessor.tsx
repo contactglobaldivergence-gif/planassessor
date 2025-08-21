@@ -44,7 +44,8 @@ import {
 
 import type { AssessConsiderationsOutput } from '@/ai/flows/consideration-assessor';
 import type { AnalyzePoliciesOutput } from '@/ai/flows/policy-analyzer';
-import { getMaterialConsiderations, getPolicyAnalysis } from '@/app/actions';
+import type { GenerateRecommendationOutput } from '@/ai/flows/recommendation-generator';
+import { getMaterialConsiderations, getPolicyAnalysis, getRecommendation } from '@/app/actions';
 
 const formSchema = z.object({
   applicationDetails: z
@@ -60,6 +61,7 @@ const formSchema = z.object({
 type AssesmentResults = {
   policies: AnalyzePoliciesOutput;
   considerations: AssessConsiderationsOutput;
+  recommendation: GenerateRecommendationOutput;
 };
 
 export function PlanningAssessor() {
@@ -80,18 +82,34 @@ export function PlanningAssessor() {
     setResults(null);
 
     try {
-      const [policiesResult, considerationsResult] = await Promise.all([
-        getPolicyAnalysis(values),
-        getMaterialConsiderations({
-          applicationDetails: values.applicationDetails,
-        }),
-      ]);
+      const policiesResult = await getPolicyAnalysis(values);
+      if (!policiesResult.success) {
+        throw new Error(policiesResult.error || "Failed to analyze policies.");
+      }
 
-      if (!policiesResult.success || !considerationsResult.success) {
-        throw new Error(policiesResult.error || considerationsResult.error || "An unknown error occurred.");
+      const considerationsResult = await getMaterialConsiderations({
+        applicationDetails: values.applicationDetails,
+      });
+
+      if (!considerationsResult.success) {
+        throw new Error(considerationsResult.error || "Failed to assess material considerations.");
       }
       
-      setResults({ policies: policiesResult.data, considerations: considerationsResult.data });
+      const recommendationResult = await getRecommendation({
+        applicationDetails: values.applicationDetails,
+        policyAnalysis: policiesResult.data.relevantPolicies,
+        materialConsiderations: JSON.stringify(considerationsResult.data),
+      });
+
+      if(!recommendationResult.success) {
+        throw new Error(recommendationResult.error || "Failed to generate recommendation.");
+      }
+
+      setResults({ 
+        policies: policiesResult.data, 
+        considerations: considerationsResult.data,
+        recommendation: recommendationResult.data,
+      });
 
     } catch (e: any) {
       setError(e.message || 'An unexpected error occurred. Please try again.');
@@ -258,25 +276,23 @@ export function PlanningAssessor() {
                     <CardContent className="space-y-4">
                         <div>
                             <h4 className="font-semibold">Recommendation</h4>
-                            <p className="text-sm text-muted-foreground">Approve with Conditions</p>
+                            <p className="text-sm text-muted-foreground">{results.recommendation.recommendation}</p>
                         </div>
                          <div>
                             <h4 className="font-semibold">Reasons</h4>
-                            <p className="text-sm text-muted-foreground">The proposal is considered to be in accordance with the relevant policies of the Local Plan and national guidance, and is not considered to cause significant harm to residential amenity or the character of the area.</p>
+                            <p className="text-sm text-muted-foreground">{results.recommendation.reasons}</p>
                         </div>
                          <div>
                             <h4 className="font-semibold">Proposed Conditions</h4>
                             <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1">
-                                <li>Standard time limit for commencement of development.</li>
-                                <li>Development to be carried out in accordance with approved plans.</li>
-                                <li>Materials to be submitted to and approved in writing by the Local Planning Authority.</li>
+                                {results.recommendation.conditions.map((condition, i) => <li key={i}>{condition}</li>)}
                             </ol>
                         </div>
                         <div>
                             <h4 className="font-semibold flex items-center gap-2">
                                 <Shield className="h-4 w-4"/>Appeal Risk
                             </h4>
-                            <p className="text-sm text-muted-foreground">Low</p>
+                            <p className="text-sm text-muted-foreground">{results.recommendation.appealRisk}</p>
                         </div>
                     </CardContent>
                 </Card>
