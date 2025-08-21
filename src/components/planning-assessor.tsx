@@ -52,13 +52,13 @@ import { Input } from './ui/input';
 const formSchema = z.object({
   applicationDetails: z
     .string()
-    .min(1, { message: 'Please enter application details or upload a file.' })
     .max(5000, {
       message: 'Application details must not exceed 5000 characters.',
     })
     .optional(),
-  file: z.any().optional(),
-}).refine(data => !!data.applicationDetails || !!data.file, {
+  fileData: z.string().optional(),
+  fileName: z.string().optional(),
+}).refine(data => !!data.applicationDetails || !!data.fileData, {
   message: "Please enter application details or upload a file.",
   path: ["applicationDetails"],
 });
@@ -68,7 +68,6 @@ export function PlanningAssessor() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PlanningAssessorOutput | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -80,15 +79,20 @@ export function PlanningAssessor() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setFileName(file.name);
+      form.setValue('fileName', file.name);
       const reader = new FileReader();
       reader.onload = (e) => {
-        const text = e.target?.result as string;
-        form.setValue('applicationDetails', text);
+        const dataUrl = e.target?.result as string;
+        form.setValue('fileData', dataUrl);
+        // If the textarea is empty, you might want to put a placeholder.
+        if(!form.getValues('applicationDetails')) {
+            form.setValue('applicationDetails', `File uploaded: ${file.name}.\nContent will be processed on the server.`);
+        }
       };
-      reader.readAsText(file);
+      reader.readAsDataURL(file);
     } else {
-      setFileName(null);
+      form.setValue('fileName', undefined);
+      form.setValue('fileData', undefined);
     }
   };
 
@@ -98,14 +102,12 @@ export function PlanningAssessor() {
     setError(null);
     setResults(null);
 
-    if (!values.applicationDetails) {
-        setError('No application details to assess.');
-        setIsLoading(false);
-        return;
-    }
-
     try {
-      const assessmentResult = await getPlanningAssessment({ applicationDetails: values.applicationDetails });
+      const assessmentResult = await getPlanningAssessment({ 
+          applicationDetails: values.applicationDetails,
+          fileData: values.fileData,
+       });
+
       if (!assessmentResult.success) {
         throw new Error(assessmentResult.error || "Failed to get planning assessment.");
       }
@@ -146,6 +148,8 @@ export function PlanningAssessor() {
     </div>
   );
 
+  const fileName = form.watch('fileName');
+
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -182,8 +186,8 @@ export function PlanningAssessor() {
                   <div className="text-center text-sm text-muted-foreground">OR</div>
                   <FormField
                     control={form.control}
-                    name="file"
-                    render={({ field }) => (
+                    name="fileData"
+                    render={() => (
                       <FormItem>
                         <FormLabel>Upload Document</FormLabel>
                         <FormControl>
@@ -196,7 +200,7 @@ export function PlanningAssessor() {
                                 type="file"
                                 className="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"
                                 onChange={handleFileChange}
-                                accept=".txt,.pdf,.doc,.docx"
+                                accept=".txt,.md,.pdf,.doc,.docx"
                             />
                           </div>
                         </FormControl>

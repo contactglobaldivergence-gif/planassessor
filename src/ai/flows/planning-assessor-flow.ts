@@ -6,15 +6,21 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { PlanningAssessorInput, PlanningAssessorInputSchema, PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
+import { PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
+import {z} from 'genkit';
 
-export async function assessApplication(input: PlanningAssessorInput): Promise<PlanningAssessorOutput> {
-  return planningAssessorFlow(input);
+// This is the function that the UI will call, but it's just a wrapper
+// around the Genkit flow. We only export this and the types.
+export async function assessApplication(input: { applicationDetails: string }): Promise<PlanningAssessorOutput> {
+  // We only pass the applicationDetails to the flow.
+  // The file processing happens in the server action before this is called.
+  return planningAssessorFlow({ applicationDetails: input.applicationDetails });
 }
 
 const prompt = ai.definePrompt({
   name: 'planningAssessorPrompt',
-  input: {schema: PlanningAssessorInputSchema},
+  // The input to the prompt is just the text details.
+  input: {schema: z.object({ applicationDetails: z.string() })},
   output: {schema: PlanningAssessorOutputSchema},
   prompt: `You are a senior planning officer assessing a planning application. 
 Your role is to provide professional recommendations based on planning policy and material considerations.
@@ -36,7 +42,8 @@ Provide a complete assessment covering all the following sections. You must cite
 const planningAssessorFlow = ai.defineFlow(
   {
     name: 'planningAssessorFlow',
-    inputSchema: PlanningAssessorInputSchema,
+    // The flow's input schema matches the prompt's input schema.
+    inputSchema: z.object({ applicationDetails: z.string() }),
     outputSchema: PlanningAssessorOutputSchema,
   },
   async input => {
