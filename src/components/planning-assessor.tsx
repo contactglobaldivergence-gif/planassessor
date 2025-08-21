@@ -44,7 +44,7 @@ import {
   Upload,
 } from 'lucide-react';
 
-import type { PlanningAssessorOutput } from '@/ai/flows/planning-assessor-flow';
+import type { PlanningAssessorOutput } from '@/ai/schemas';
 import { getPlanningAssessment } from '@/app/actions';
 import { Badge } from './ui/badge';
 import { Input } from './ui/input';
@@ -84,7 +84,6 @@ export function PlanningAssessor() {
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string;
         form.setValue('fileData', dataUrl);
-        // If the textarea is empty, you might want to put a placeholder.
         if(!form.getValues('applicationDetails')) {
             form.setValue('applicationDetails', `File uploaded: ${file.name}.\nContent will be processed on the server.`);
         }
@@ -94,6 +93,58 @@ export function PlanningAssessor() {
       form.setValue('fileName', undefined);
       form.setValue('fileData', undefined);
     }
+  };
+
+  const handleDownload = () => {
+    if (!results) return;
+
+    const reportParts: string[] = [];
+
+    reportParts.push(`# Planning Assessment Report`);
+    reportParts.push(`\n## Policy Analysis`);
+    reportParts.push(`**Relevant Policies:**`);
+    reportParts.push(results.policyAnalysis.relevantPolicies.map(p => `- ${p}`).join('\n'));
+    reportParts.push(`\n**Compliance Assessment:**`);
+    reportParts.push(results.policyAnalysis.complianceAssessment);
+
+    reportParts.push(`\n## Material Considerations`);
+    reportParts.push(`- **Heritage Impact:** ${results.materialConsiderations.heritageImpact}`);
+    reportParts.push(`- **Neighbor Amenity:** ${results.materialConsiderations.neighborAmenity}`);
+    reportParts.push(`- **Highway Safety:** ${results.materialConsiderations.highwaySafety}`);
+    reportParts.push(`- **Environmental Factors:** ${results.materialConsiderations.environmentalFactors}`);
+
+    reportParts.push(`\n## Consultation Required`);
+    reportParts.push(`**Statutory Consultees:**`);
+    reportParts.push(results.consultationRequired.statutoryConsultees.map(c => `- ${c}`).join('\n'));
+    reportParts.push(`\n**Notification Requirements:**`);
+    reportParts.push(results.consultationRequired.notificationRequirements);
+
+    reportParts.push(`\n## Recommendation`);
+    reportParts.push(`- **Decision:** ${results.recommendation.decision}`);
+    reportParts.push(`- **Reasons:** ${results.recommendation.reasons}`);
+    if (results.recommendation.conditions?.length) {
+      reportParts.push(`\n**Proposed Conditions:**`);
+      reportParts.push(results.recommendation.conditions.map((c, i) => `${i + 1}. ${c}`).join('\n'));
+    }
+    if (results.recommendation.informatives?.length) {
+      reportParts.push(`\n**Informatives:**`);
+      reportParts.push(results.recommendation.informatives.map((inf, i) => `${i + 1}. ${inf}`).join('\n'));
+    }
+
+    reportParts.push(`\n## Risk Assessment`);
+    reportParts.push(`- **Appeal Risk:** ${results.riskAssessment.appealRisk}`);
+    reportParts.push(`- **Committee Referral:** ${results.riskAssessment.committeeReferral.required ? `Yes - ${results.riskAssessment.committeeReferral.reason}` : 'No'}`);
+
+    const reportContent = reportParts.join('\n\n');
+    const blob = new Blob([reportContent], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'planning-assessment-report.md';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
 
@@ -233,7 +284,7 @@ export function PlanningAssessor() {
               <>
                 <div className="flex justify-between items-start">
                     <h2 className="text-2xl font-headline font-bold text-primary">Assessment Report</h2>
-                    <Button variant="outline">
+                    <Button variant="outline" onClick={handleDownload}>
                         <Download className="mr-2 h-4 w-4" />
                         Download Report
                     </Button>
