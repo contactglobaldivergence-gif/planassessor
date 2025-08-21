@@ -84,9 +84,6 @@ export function PlanningAssessor() {
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string;
         form.setValue('fileData', dataUrl);
-        if(!form.getValues('applicationDetails')) {
-            form.setValue('applicationDetails', `File uploaded: ${file.name}.\nContent will be processed on the server.`);
-        }
       };
       reader.readAsDataURL(file);
     } else {
@@ -153,11 +150,21 @@ export function PlanningAssessor() {
     setError(null);
     setResults(null);
 
+    let submissionData: { applicationDetails: string; fileData?: string } = {
+        applicationDetails: values.applicationDetails || '',
+    };
+    if (values.fileData) {
+        submissionData.fileData = values.fileData;
+    }
+
     try {
-      const assessmentResult = await getPlanningAssessment({ 
-          applicationDetails: values.applicationDetails,
-          fileData: values.fileData,
-       });
+      // If there are no application details, but there is a file,
+      // populate the details with a placeholder message.
+      if (!submissionData.applicationDetails && submissionData.fileData) {
+        submissionData.applicationDetails = `File uploaded: ${values.fileName}.\nContent will be processed on the server.`
+      }
+      
+      const assessmentResult = await getPlanningAssessment(submissionData);
 
       if (!assessmentResult.success) {
         throw new Error(assessmentResult.error || "Failed to get planning assessment.");
