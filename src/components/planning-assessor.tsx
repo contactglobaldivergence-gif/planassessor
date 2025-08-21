@@ -41,27 +41,34 @@ import {
   Trees,
   TriangleAlert,
   Users,
+  Upload,
 } from 'lucide-react';
 
 import type { PlanningAssessorOutput } from '@/ai/flows/planning-assessor-flow';
 import { getPlanningAssessment } from '@/app/actions';
 import { Badge } from './ui/badge';
+import { Input } from './ui/input';
 
 const formSchema = z.object({
   applicationDetails: z
     .string()
-    .min(50, {
-      message: 'Application details must be at least 50 characters.',
-    })
+    .min(1, { message: 'Please enter application details or upload a file.' })
     .max(5000, {
       message: 'Application details must not exceed 5000 characters.',
-    }),
+    })
+    .optional(),
+  file: z.any().optional(),
+}).refine(data => !!data.applicationDetails || !!data.file, {
+  message: "Please enter application details or upload a file.",
+  path: ["applicationDetails"],
 });
+
 
 export function PlanningAssessor() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PlanningAssessorOutput | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,13 +77,35 @@ export function PlanningAssessor() {
     },
   });
 
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setFileName(file.name);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target?.result as string;
+        form.setValue('applicationDetails', text);
+      };
+      reader.readAsText(file);
+    } else {
+      setFileName(null);
+    }
+  };
+
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     setError(null);
     setResults(null);
 
+    if (!values.applicationDetails) {
+        setError('No application details to assess.');
+        setIsLoading(false);
+        return;
+    }
+
     try {
-      const assessmentResult = await getPlanningAssessment(values);
+      const assessmentResult = await getPlanningAssessment({ applicationDetails: values.applicationDetails });
       if (!assessmentResult.success) {
         throw new Error(assessmentResult.error || "Failed to get planning assessment.");
       }
@@ -127,13 +156,13 @@ export function PlanningAssessor() {
                 Planning Application
               </CardTitle>
               <CardDescription>
-                Enter the details of the application to begin the assessment.
+                Enter details below or upload a document to begin the assessment.
               </CardDescription>
             </CardHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)}>
-                <CardContent>
-                  <FormField
+                <CardContent className="space-y-4">
+                   <FormField
                     control={form.control}
                     name="applicationDetails"
                     render={({ field }) => (
@@ -142,9 +171,34 @@ export function PlanningAssessor() {
                         <FormControl>
                           <Textarea
                             placeholder="e.g., Proposal for a two-storey rear extension at 123 Planning Lane..."
-                            className="min-h-[200px] resize-y"
+                            className="min-h-[150px] resize-y"
                             {...field}
                           />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <div className="text-center text-sm text-muted-foreground">OR</div>
+                  <FormField
+                    control={form.control}
+                    name="file"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Upload Document</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <Button type="button" variant="outline" className="w-full justify-start text-muted-foreground">
+                               <Upload className="mr-2" />
+                               {fileName || 'Select a file...'}
+                            </Button>
+                            <Input
+                                type="file"
+                                className="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"
+                                onChange={handleFileChange}
+                                accept=".txt,.pdf,.doc,.docx"
+                            />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -153,7 +207,7 @@ export function PlanningAssessor() {
                 </CardContent>
                 <CardFooter>
                   <Button type="submit" disabled={isLoading} className="w-full">
-                    {isLoading ? 'Assessing...' : 'Assess Application'}
+                    {isLoading ? 'Assessing...' : 'Upload and Analyse'}
                     <Bot className="ml-2 h-4 w-4" />
                   </Button>
                 </CardFooter>
