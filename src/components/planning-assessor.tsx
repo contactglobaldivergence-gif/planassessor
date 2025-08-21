@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -210,9 +211,9 @@ export function PlanningAssessor() {
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-1">
-          <Card className="sticky top-24">
+      <div className="space-y-8">
+        <div>
+          <Card>
             <CardHeader>
               <CardTitle className="font-headline">
                 Planning Application
@@ -277,147 +278,145 @@ export function PlanningAssessor() {
             </Form>
           </Card>
         </div>
-        <div className="lg:col-span-2">
-          <div className="space-y-8">
-            {isLoading && renderSkeleton()}
-            {error && (
-               <Alert variant="destructive">
-                <TriangleAlert className="h-4 w-4" />
-                <AlertTitle>Error</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            {results && (
-              <>
-                <div className="flex justify-between items-start">
-                    <h2 className="text-2xl font-headline font-bold text-primary">Assessment Report</h2>
-                    <Button variant="outline" onClick={handleDownload}>
-                        <Download className="mr-2 h-4 w-4" />
-                        Download Report
-                    </Button>
-                </div>
-                
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 font-headline">
-                            <FileText className="text-primary"/> Policy Analysis
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div>
-                            <h4 className="font-semibold">Relevant Policies</h4>
-                            <ul className="space-y-2 list-disc list-inside text-sm text-muted-foreground mt-2">
-                                {results.policyAnalysis.relevantPolicies.map((policy, i) => policy.trim() && <li key={i}>{policy}</li>)}
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="font-semibold">Compliance Assessment</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.policyAnalysis.complianceAssessment}</p>
-                        </div>
-                    </CardContent>
-                </Card>
+        <div className="space-y-8">
+          {isLoading && renderSkeleton()}
+          {error && (
+             <Alert variant="destructive">
+              <TriangleAlert className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          {results && (
+            <>
+              <div className="flex justify-between items-start">
+                  <h2 className="text-2xl font-headline font-bold text-primary">Assessment Report</h2>
+                  <Button variant="outline" onClick={handleDownload}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download Report
+                  </Button>
+              </div>
+              
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2 font-headline">
+                          <FileText className="text-primary"/> Policy Analysis
+                      </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div>
+                          <h4 className="font-semibold">Relevant Policies</h4>
+                          <ul className="space-y-2 list-disc list-inside text-sm text-muted-foreground mt-2">
+                              {results.policyAnalysis.relevantPolicies.map((policy, i) => policy.trim() && <li key={i}>{policy}</li>)}
+                          </ul>
+                      </div>
+                      <div>
+                          <h4 className="font-semibold">Compliance Assessment</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.policyAnalysis.complianceAssessment}</p>
+                      </div>
+                  </CardContent>
+              </Card>
 
-                <Card>
-                    <CardHeader>
-                         <CardTitle className="flex items-center gap-2 font-headline">
-                            <Lightbulb className="text-primary"/> Material Considerations
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-4 rounded-md border bg-card/50">
-                            <h4 className="font-semibold flex items-center gap-2"><Building className="h-4 w-4"/>Heritage Impact</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.heritageImpact}</p>
-                        </div>
-                         <div className="p-4 rounded-md border bg-card/50">
-                            <h4 className="font-semibold flex items-center gap-2"><Users className="h-4 w-4"/>Neighbor Amenity</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.neighborAmenity}</p>
-                        </div>
-                        <div className="p-4 rounded-md border bg-card/50">
-                            <h4 className="font-semibold flex items-center gap-2"><Trees className="h-4 w-4"/>Environmental Factors</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.environmentalFactors}</p>
-                        </div>
-                        <div className="p-4 rounded-md border bg-card/50">
-                            <h4 className="font-semibold flex items-center gap-2"><TrafficCone className="h-4 w-4"/>Highway Safety</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.highwaySafety}</p>
-                        </div>
-                    </CardContent>
-                </Card>
+              <Card>
+                  <CardHeader>
+                       <CardTitle className="flex items-center gap-2 font-headline">
+                          <Lightbulb className="text-primary"/> Material Considerations
+                      </CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 rounded-md border bg-card/50">
+                          <h4 className="font-semibold flex items-center gap-2"><Building className="h-4 w-4"/>Heritage Impact</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.heritageImpact}</p>
+                      </div>
+                       <div className="p-4 rounded-md border bg-card/50">
+                          <h4 className="font-semibold flex items-center gap-2"><Users className="h-4 w-4"/>Neighbor Amenity</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.neighborAmenity}</p>
+                      </div>
+                      <div className="p-4 rounded-md border bg-card/50">
+                          <h4 className="font-semibold flex items-center gap-2"><Trees className="h-4 w-4"/>Environmental Factors</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.environmentalFactors}</p>
+                      </div>
+                      <div className="p-4 rounded-md border bg-card/50">
+                          <h4 className="font-semibold flex items-center gap-2"><TrafficCone className="h-4 w-4"/>Highway Safety</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.materialConsiderations.highwaySafety}</p>
+                      </div>
+                  </CardContent>
+              </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 font-headline">
-                            <ListChecks className="text-primary"/> Consultation Required
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div>
-                            <h4 className="font-semibold">Statutory Consultees</h4>
-                            <ul className="space-y-2 list-disc list-inside text-sm text-muted-foreground mt-2">
-                                {results.consultationRequired.statutoryConsultees.map((consultee, i) => <li key={i}>{consultee}</li>)}
-                            </ul>
-                        </div>
-                        <div>
-                            <h4 className="font-semibold">Notification Requirements</h4>
-                            <p className="text-sm text-muted-foreground mt-1">{results.consultationRequired.notificationRequirements}</p>
-                        </div>
-                    </CardContent>
-                </Card>
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2 font-headline">
+                          <ListChecks className="text-primary"/> Consultation Required
+                      </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div>
+                          <h4 className="font-semibold">Statutory Consultees</h4>
+                          <ul className="space-y-2 list-disc list-inside text-sm text-muted-foreground mt-2">
+                              {results.consultationRequired.statutoryConsultees.map((consultee, i) => <li key={i}>{consultee}</li>)}
+                          </ul>
+                      </div>
+                      <div>
+                          <h4 className="font-semibold">Notification Requirements</h4>
+                          <p className="text-sm text-muted-foreground mt-1">{results.consultationRequired.notificationRequirements}</p>
+                      </div>
+                  </CardContent>
+              </Card>
 
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 font-headline">
-                            <Gavel className="text-primary"/> Recommendation
-                        </CardTitle>
-                         <CardDescription>This section provides a potential recommendation structure. Final decision remains with the planning officer.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <h4 className="font-semibold">Decision</h4>
-                            <Badge variant={results.recommendation.decision === 'Approve' ? 'default' : 'destructive'}>{results.recommendation.decision}</Badge>
-                        </div>
-                         <div>
-                            <h4 className="font-semibold">Reasons</h4>
-                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{results.recommendation.reasons}</p>
-                        </div>
-                        {results.recommendation.conditions && results.recommendation.conditions.length > 0 && (
-                          <div>
-                              <h4 className="font-semibold">Proposed Conditions</h4>
-                              <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1 mt-2">
-                                  {results.recommendation.conditions.map((condition, i) => <li key={i}>{condition}</li>)}
-                              </ol>
-                          </div>
-                        )}
-                        {results.recommendation.informatives && results.recommendation.informatives.length > 0 && (
-                          <div>
-                              <h4 className="font-semibold">Informatives</h4>
-                              <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1 mt-2">
-                                  {results.recommendation.informatives.map((informative, i) => <li key={i}>{informative}</li>)}
-                              </ol>
-                          </div>
-                        )}
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 font-headline">
-                            <Shield className="text-primary"/> Risk Assessment
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className='flex items-center gap-4'>
-                            <h4 className="font-semibold">Appeal Risk</h4>
-                            <p className="text-sm text-muted-foreground">{results.riskAssessment.appealRisk}</p>
-                        </div>
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2 font-headline">
+                          <Gavel className="text-primary"/> Recommendation
+                      </CardTitle>
+                       <CardDescription>This section provides a potential recommendation structure. Final decision remains with the planning officer.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div className="flex items-center gap-4">
+                          <h4 className="font-semibold">Decision</h4>
+                          <Badge variant={results.recommendation.decision === 'Approve' ? 'default' : 'destructive'}>{results.recommendation.decision}</Badge>
+                      </div>
+                       <div>
+                          <h4 className="font-semibold">Reasons</h4>
+                          <p className="text-sm text-muted-foreground whitespace-pre-wrap">{results.recommendation.reasons}</p>
+                      </div>
+                      {results.recommendation.conditions && results.recommendation.conditions.length > 0 && (
                         <div>
-                            <h4 className="font-semibold">Committee Referral</h4>
-                             <p className="text-sm text-muted-foreground">{results.riskAssessment.committeeReferral.required ? `Yes - ${results.riskAssessment.committeeReferral.reason}` : 'No'}</p>
+                            <h4 className="font-semibold">Proposed Conditions</h4>
+                            <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1 mt-2">
+                                {results.recommendation.conditions.map((condition, i) => <li key={i}>{condition}</li>)}
+                            </ol>
                         </div>
-                    </CardContent>
-                </Card>
-              </>
-            )}
-          </div>
+                      )}
+                      {results.recommendation.informatives && results.recommendation.informatives.length > 0 && (
+                        <div>
+                            <h4 className="font-semibold">Informatives</h4>
+                            <ol className="list-decimal list-inside text-sm text-muted-foreground space-y-1 mt-2">
+                                {results.recommendation.informatives.map((informative, i) => <li key={i}>{informative}</li>)}
+                            </ol>
+                        </div>
+                      )}
+                  </CardContent>
+              </Card>
+
+              <Card>
+                  <CardHeader>
+                      <CardTitle className="flex items-center gap-2 font-headline">
+                          <Shield className="text-primary"/> Risk Assessment
+                      </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                      <div className='flex items-center gap-4'>
+                          <h4 className="font-semibold">Appeal Risk</h4>
+                          <p className="text-sm text-muted-foreground">{results.riskAssessment.appealRisk}</p>
+                      </div>
+                      <div>
+                          <h4 className="font-semibold">Committee Referral</h4>
+                           <p className="text-sm text-muted-foreground">{results.riskAssessment.committeeReferral.required ? `Yes - ${results.riskAssessment.committeeReferral.reason}` : 'No'}</p>
+                      </div>
+                  </CardContent>
+              </Card>
+            </>
+          )}
         </div>
       </div>
     </div>
