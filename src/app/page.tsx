@@ -1,3 +1,6 @@
+
+'use client';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,8 +14,42 @@ import {
 import { PlanningAssessor } from '@/components/planning-assessor';
 import { LogOut, Scale, User } from 'lucide-react';
 import Link from 'next/link';
+import { getAuth, onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import { app } from '@/lib/firebase/client';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+const auth = getAuth(app);
 
 export default function Home() {
+  const [user, setUser] = useState<FirebaseUser | null>(null);
+  const router = useRouter();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setUser(user);
+      } else {
+        router.push('/sign-in');
+      }
+    });
+
+    return () => unsubscribe();
+  }, [router]);
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    router.push('/sign-in');
+  };
+
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p>Loading...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-10 w-full bg-background/80 backdrop-blur-md border-b">
@@ -32,9 +69,7 @@ export default function Home() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                 <Avatar className="h-10 w-10">
-                  {/* In a real app, you'd have a user's avatar image */}
-                  {/* <AvatarImage src="https://placehold.co/40x40.png" alt="User avatar" /> */}
-                  <AvatarFallback>PA</AvatarFallback>
+                  <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
@@ -43,7 +78,7 @@ export default function Home() {
                 <div className="flex flex-col space-y-1">
                   <p className="text-sm font-medium leading-none">Planning Officer</p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    officer@localgov.uk
+                    {user.email}
                   </p>
                 </div>
               </DropdownMenuLabel>
@@ -53,12 +88,10 @@ export default function Home() {
                 <span>My Account</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <Link href="/sign-in">
-                <DropdownMenuItem>
-                    <LogOut className="mr-2" />
-                    <span>Log out</span>
-                </DropdownMenuItem>
-              </Link>
+              <DropdownMenuItem onClick={handleSignOut}>
+                  <LogOut className="mr-2" />
+                  <span>Log out</span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
