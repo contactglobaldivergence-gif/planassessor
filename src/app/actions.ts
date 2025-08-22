@@ -1,8 +1,9 @@
 'use server';
 
 import { assessApplication } from '@/ai/flows/planning-assessor-flow';
-import { PlanningAssessorInput } from '@/ai/schemas';
+import { PlanningAssessorInput, PlanningAssessorOutputSchema } from '@/ai/schemas';
 import { parseDocument } from '@/app/services/document-parser';
+import { z } from 'zod';
 
 export async function getPlanningAssessment(data: PlanningAssessorInput) {
   try {
@@ -28,7 +29,16 @@ export async function getPlanningAssessment(data: PlanningAssessorInput) {
     }
 
     const result = await assessApplication({ applicationDetails });
-    return { success: true, data: result };
+
+    // Validate the AI's output against our schema
+    const validation = PlanningAssessorOutputSchema.safeParse(result);
+
+    if (!validation.success) {
+        console.error('AI response validation failed:', validation.error.flatten());
+        return { success: false, error: 'The AI returned an unexpected response format. Please try again.' };
+    }
+
+    return { success: true, data: validation.data };
   } catch (error) {
     console.error('Error in getPlanningAssessment:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to get planning assessment.';
