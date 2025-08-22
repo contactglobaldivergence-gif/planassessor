@@ -55,6 +55,14 @@ import { Input } from './ui/input';
 
 const MAX_FILES = 50;
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const ACCEPTED_FILE_TYPES = [
+    "text/plain",
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "text/markdown",
+];
+
 
 const fileSchema = z.object({
   fileName: z.string(),
@@ -97,26 +105,43 @@ export function PlanningAssessor() {
     if (!selectedFiles) return;
 
     const currentFiles = form.getValues('files') || [];
-    const newFiles = Array.from(selectedFiles);
-    
-    if (currentFiles.length + newFiles.length > MAX_FILES) {
-        form.setError('files', { message: `You can upload a maximum of ${MAX_FILES} files.` });
-        return;
+    if (currentFiles.length + selectedFiles.length > MAX_FILES) {
+      form.setError('files', { message: `Cannot upload more than ${MAX_FILES} files.` });
+      return;
     }
+    
+    // Clear previous errors before processing new files
+    form.clearErrors('files');
 
-    newFiles.forEach(file => {
-        if(file.size > MAX_FILE_SIZE) {
-            form.setError('files', { message: `File "${file.name}" exceeds the 10MB size limit.` });
-            return;
+    const newFilesPromises = Array.from(selectedFiles).map(file => {
+      return new Promise<{ fileName: string, dataUri: string }>((resolve, reject) => {
+        if (file.size > MAX_FILE_SIZE) {
+          return reject(new Error(`"${file.name}" (${(file.size / 1024 / 1024).toFixed(2)}MB) exceeds the 10MB size limit.`));
         }
+
+        if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
+          return reject(new Error(`"${file.name}" has an unsupported file type.`));
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
-            const dataUrl = e.target?.result as string;
-            const updatedFiles = [...(form.getValues('files') || []), { fileName: file.name, dataUri: dataUrl }];
-            form.setValue('files', updatedFiles, { shouldValidate: true });
+          const dataUrl = e.target?.result as string;
+          resolve({ fileName: file.name, dataUri: dataUrl });
         };
+        reader.onerror = () => reject(new Error(`Failed to read file "${file.name}".`));
         reader.readAsDataURL(file);
+      });
     });
+
+    Promise.all(newFilesPromises)
+      .then(newFiles => {
+        const updatedFiles = [...currentFiles, ...newFiles];
+        form.setValue('files', updatedFiles, { shouldValidate: true });
+      })
+      .catch(err => {
+        form.setError('files', { message: err.message });
+      });
+
 
     event.target.value = ''; // Reset file input
   };
@@ -125,6 +150,10 @@ export function PlanningAssessor() {
     const currentFiles = form.getValues('files') || [];
     const updatedFiles = currentFiles.filter((_, i) => i !== index);
     form.setValue('files', updatedFiles, { shouldValidate: true });
+    // Clear file-specific errors if any exist
+    if (form.formState.errors.files) {
+        form.clearErrors('files');
+    }
   }
 
   const handleDownload = () => {
@@ -295,7 +324,7 @@ export function PlanningAssessor() {
                                 type="file"
                                 className="sr-only"
                                 onChange={handleFileChange}
-                                accept=".txt,.md,.pdf,.doc,.docx"
+                                accept={ACCEPTED_FILE_TYPES.join(',')}
                                 multiple
                                 disabled={isLoading || uploadedFiles.length >= MAX_FILES}
                             />
