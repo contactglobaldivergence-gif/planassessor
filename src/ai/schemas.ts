@@ -77,6 +77,8 @@ export const PlanningAssessorOutputSchema = z.object({
       required: z.boolean().describe('Whether a committee referral is necessary.'),
       reason: z.string().optional().describe('The reason for the committee referral if required.'),
     }),
+    confidenceScore: z.number().min(0).max(100).describe("A score from 0 to 100 indicating the confidence in the assessment based on the completeness and quality of the provided documents."),
+    confidenceSummary: z.string().describe("A brief summary explaining the confidence score, highlighting any major gaps or assumptions made."),
   }),
 });
 export type PlanningAssessorOutput = z.infer<typeof PlanningAssessorOutputSchema>;

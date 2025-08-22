@@ -27,6 +27,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -172,6 +173,8 @@ export function PlanningAssessor() {
     reportParts.push(`\n## Risk Assessment`);
     reportParts.push(`- **Appeal Risk:** ${results.riskAssessment.appealRisk}`);
     reportParts.push(`- **Committee Referral:** ${results.riskAssessment.committeeReferral.required ? `Yes - ${results.riskAssessment.committeeReferral.reason}` : 'No'}`);
+    reportParts.push(`- **Confidence Score:** ${results.riskAssessment.confidenceScore}%`);
+    reportParts.push(`- **Confidence Summary:** ${results.riskAssessment.confidenceSummary}`);
 
     const reportContent = reportParts.join('\n\n');
     const blob = new Blob([reportContent], { type: 'text/markdown;charset=utf-8' });
@@ -484,6 +487,14 @@ export function PlanningAssessor() {
                       </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                       <div>
+                          <div className="flex justify-between items-center mb-1">
+                             <h4 className="font-semibold">Confidence Score</h4>
+                             <span className="font-bold text-lg text-primary">{results.riskAssessment.confidenceScore}%</span>
+                          </div>
+                          <Progress value={results.riskAssessment.confidenceScore} className="h-2" />
+                          <p className="text-sm text-muted-foreground mt-2">{results.riskAssessment.confidenceSummary}</p>
+                      </div>
                       <div className='flex items-center gap-4'>
                           <h4 className="font-semibold">Appeal Risk</h4>
                           <p className="text-sm text-muted-foreground">{results.riskAssessment.appealRisk}</p>

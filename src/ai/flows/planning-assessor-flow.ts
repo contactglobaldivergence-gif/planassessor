@@ -38,7 +38,10 @@ Then, provide a complete assessment covering all the following sections. You mus
 4.  **Required consultations**: List statutory consultees and notification requirements.
 5.  **Clear recommendation**: State 'Approve' or 'Refuse' with detailed reasoning.
 6.  **Proposed conditions and informatives**: If approving, list all necessary conditions and any extra guidance.
-7.  **Appeal risk assessment**: Evaluate the risk and determine if a committee referral is necessary.
+7.  **Risk Assessment**:
+    - Evaluate the risk and determine if a committee referral is necessary.
+    - Provide a confidence score (0-100) based on the completeness of the documentation. A complete set of documents should yield a high score (90-100). A lack of critical documents (e.g., no plans) should result in a very low score (0-20).
+    - Provide a brief summary explaining the confidence score.
 `,
 });
 
