@@ -44,6 +44,7 @@ import {
   Users,
   Upload,
   X,
+  FileWarning
 } from 'lucide-react';
 
 import type { PlanningAssessorOutput } from '@/ai/schemas';
@@ -131,6 +132,13 @@ export function PlanningAssessor() {
     const reportParts: string[] = [];
 
     reportParts.push(`# Planning Assessment Report`);
+
+    if (!results.documentGapAnalysis.isComplete) {
+      reportParts.push(`\n## Document Gap Analysis`);
+      reportParts.push(`**Warning:** The following documents may be missing:`);
+      reportParts.push(results.documentGapAnalysis.missingDocuments.map(doc => `- **${doc.documentName}**: ${doc.reason}`).join('\n'));
+    }
+
     reportParts.push(`\n## Policy Analysis`);
     reportParts.push(`**Relevant Policies:**`);
     reportParts.push(results.policyAnalysis.relevantPolicies.map(p => `- ${p}`).join('\n'));
@@ -347,6 +355,26 @@ export function PlanningAssessor() {
                       Download Report
                   </Button>
               </div>
+
+               {!results.documentGapAnalysis.isComplete && (
+                  <Card className="border-amber-500 bg-amber-50/50">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 font-headline text-amber-900">
+                            <FileWarning className="text-amber-600"/> Document Gap Analysis
+                        </CardTitle>
+                        <CardDescription className="text-amber-800">The following documents may be missing or incomplete. The assessment below is based on the information provided, but a final decision may require these documents.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <ul className="space-y-2 list-disc list-inside text-sm text-amber-900/80 mt-2">
+                            {results.documentGapAnalysis.missingDocuments.map((doc, i) => (
+                                <li key={i}>
+                                    <span className="font-semibold">{doc.documentName}:</span> {doc.reason}
+                                </li>
+                            ))}
+                        </ul>
+                    </CardContent>
+                </Card>
+              )}
               
               <Card>
                   <CardHeader>

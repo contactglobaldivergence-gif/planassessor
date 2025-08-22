@@ -6,7 +6,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { PlanningAssessorInput, PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
+import { PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
 import {z} from 'genkit';
 
 // This is the function that the UI will call, but it's just a wrapper
@@ -28,14 +28,17 @@ Your role is to provide professional recommendations based on planning policy an
 For the application with the following details:
 {{{applicationDetails}}}
 
-Provide a complete assessment covering all the following sections. You must cite specific policies and provide professional judgment suitable for a committee report.
+First, perform a document gap analysis. Based on the proposal, identify any standard documents that appear to be missing and state why they are likely required.
 
-1.  **Policy analysis**: Identify specific policy references and provide a compliance assessment.
-2.  **Assessment of material considerations**: Cover heritage, neighbor amenity, highway safety, and environmental factors.
-3.  **Required consultations**: List statutory consultees and notification requirements.
-4.  **Clear recommendation**: State 'Approve' or 'Refuse' with detailed reasoning.
-5.  **Proposed conditions and informatives**: If approving, list all necessary conditions and any extra guidance.
-6.  **Appeal risk assessment**: Evaluate the risk and determine if a committee referral is necessary.
+Then, provide a complete assessment covering all the following sections. You must cite specific policies and provide professional judgment suitable for a committee report.
+
+1.  **Document Gap Analysis**: Identify if standard documents are missing and why they are needed.
+2.  **Policy analysis**: Identify specific policy references and provide a compliance assessment.
+3.  **Assessment of material considerations**: Cover heritage, neighbor amenity, highway safety, and environmental factors.
+4.  **Required consultations**: List statutory consultees and notification requirements.
+5.  **Clear recommendation**: State 'Approve' or 'Refuse' with detailed reasoning.
+6.  **Proposed conditions and informatives**: If approving, list all necessary conditions and any extra guidance.
+7.  **Appeal risk assessment**: Evaluate the risk and determine if a committee referral is necessary.
 `,
 });
 

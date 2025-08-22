@@ -16,6 +16,13 @@ export const PlanningAssessorInputSchema = z.object({
 export type PlanningAssessorInput = z.infer<typeof PlanningAssessorInputSchema>;
 
 export const PlanningAssessorOutputSchema = z.object({
+  documentGapAnalysis: z.object({
+      isComplete: z.boolean().describe("Whether the provided documentation appears to be complete for a typical application of this nature."),
+      missingDocuments: z.array(z.object({
+          documentName: z.string().describe("The name of the likely missing document (e.g., 'Flood Risk Assessment', 'Design and Access Statement')."),
+          reason: z.string().describe("The reason why this document is likely required."),
+      })).describe("A list of documents that are likely missing and required for a full assessment.")
+  }),
   policyAnalysis: z.object({
     relevantPolicies: z
       .array(z.string())
