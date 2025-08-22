@@ -1,6 +1,11 @@
 
+'use server';
 // Planning AI Consistency Test Suite
 // Tests AI reliability, consistency, and edge case handling
+
+import { getPlanningAssessment } from "@/app/actions";
+import { PlanningAssessorInput } from "@/ai/schemas";
+
 
 interface TestDocument {
   name: string;
@@ -176,7 +181,7 @@ export class PlanningAIConsistencyTester {
     }
   ];
 
-  async runConsistencyTests(planningAssessmentFunction: Function): Promise<TestResult[]> {
+  async runConsistencyTests(planningAssessmentFunction: (data: PlanningAssessorInput) => Promise<any>): Promise<TestResult[]> {
     const results: TestResult[] = [];
     
     console.log('🧪 Starting Planning AI Consistency Tests...\n');
@@ -202,20 +207,27 @@ export class PlanningAIConsistencyTester {
         const startTime = Date.now();
         
         try {
-          // Mock the planning assessment call
-          const result = await this.mockPlanningAssessment(testCase.documents, testCase.applicationDetails);
+          const documentsContent = testCase.documents.map(doc => `--- Document: ${doc.name} ---\n${doc.content}`).join('\n\n');
+          const applicationDetailsText = testCase.applicationDetails ? JSON.stringify(testCase.applicationDetails, null, 2) : '';
+          const fullInputText = `${applicationDetailsText}\n\n${documentsContent}`;
+
+          const result = await planningAssessmentFunction({ applicationDetails: fullInputText });
           const executionTime = Date.now() - startTime;
           
-          testResult.runs.push({
-            confidence: result.confidence || 0,
-            recommendation: result.recommendation || 'Unknown',
-            criticalDocsMissing: result.criticalDocumentsMissing || 0,
-            committeeReferral: result.committeeReferral || false,
-            appealRisk: result.appealRisk || 'Unknown',
-            executionTime
-          });
-          
-          console.log(`  Run ${i + 1}: ${result.confidence}% confidence, ${result.recommendation} (${executionTime}ms)`);
+          if (result.success) {
+            const data = result.data;
+            testResult.runs.push({
+              confidence: data.riskAssessment.confidenceScore || 0,
+              recommendation: data.recommendation.decision || 'Unknown',
+              criticalDocsMissing: data.documentGapAnalysis.missingDocuments.length || 0,
+              committeeReferral: data.riskAssessment.committeeReferral.required || false,
+              appealRisk: data.riskAssessment.appealRisk || 'Unknown',
+              executionTime
+            });
+            console.log(`  Run ${i + 1}: ${data.riskAssessment.confidenceScore}% confidence, ${data.recommendation.decision} (${executionTime}ms)`);
+          } else {
+             throw new Error(result.error || 'Unknown assessment error');
+          }
           
         } catch (error: any) {
           console.error(`  Run ${i + 1} failed:`, error.message);
@@ -380,13 +392,8 @@ export class PlanningAIConsistencyTester {
 export async function runPlanningConsistencyTests() {
   const tester = new PlanningAIConsistencyTester();
   
-  // Mock function - replace with your actual planning assessment function
-  const mockAssessmentFunction = async (documents: any[], details: any) => {
-    // Your actual AI assessment logic here
-    return {};
-  };
-  
-  return await tester.runConsistencyTests(mockAssessmentFunction);
+  // Replace mock function with the actual planning assessment function
+  return await tester.runConsistencyTests(getPlanningAssessment);
 }
 
 // Quick test runner for development
@@ -397,3 +404,6 @@ export const quickConsistencyCheck = () => {
     console.log(`\n🚀 Quick Check Complete: ${(passRate * 100).toFixed(1)}% pass rate`);
   });
 };
+
+export { PlanningAIConsistencyTester };
+export type { TestCase, TestResult };
