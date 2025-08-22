@@ -6,7 +6,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import { PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
+import { PlanningAssessorInput, PlanningAssessorOutput, PlanningAssessorOutputSchema } from '@/ai/schemas';
 import {z} from 'genkit';
 
 // This is the function that the UI will call, but it's just a wrapper

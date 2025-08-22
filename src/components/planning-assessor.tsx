@@ -43,12 +43,21 @@ import {
   TriangleAlert,
   Users,
   Upload,
+  X,
 } from 'lucide-react';
 
 import type { PlanningAssessorOutput } from '@/ai/schemas';
 import { getPlanningAssessment } from '@/app/actions';
 import { Badge } from './ui/badge';
 import { Input } from './ui/input';
+
+const MAX_FILES = 50;
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+const fileSchema = z.object({
+  fileName: z.string(),
+  dataUri: z.string(),
+});
 
 const formSchema = z.object({
   applicationDetails: z
@@ -57,12 +66,15 @@ const formSchema = z.object({
       message: 'Application details must not exceed 5000 characters.',
     })
     .optional(),
-  fileData: z.string().optional(),
-  fileName: z.string().optional(),
-}).refine(data => !!data.applicationDetails || !!data.fileData, {
-  message: "Please enter application details or upload a file.",
+  files: z.array(fileSchema)
+    .max(MAX_FILES, { message: `You can upload a maximum of ${MAX_FILES} files.` })
+    .optional(),
+}).refine(data => !!data.applicationDetails || (!!data.files && data.files.length > 0), {
+  message: "Please enter application details or upload at least one file.",
   path: ["applicationDetails"],
 });
+
+type FormValues = z.infer<typeof formSchema>;
 
 
 export function PlanningAssessor() {
@@ -70,28 +82,48 @@ export function PlanningAssessor() {
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<PlanningAssessorOutput | null>(null);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       applicationDetails: '',
+      files: [],
     },
   });
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      form.setValue('fileName', file.name);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string;
-        form.setValue('fileData', dataUrl);
-      };
-      reader.readAsDataURL(file);
-    } else {
-      form.setValue('fileName', undefined);
-      form.setValue('fileData', undefined);
+    const selectedFiles = event.target.files;
+    if (!selectedFiles) return;
+
+    const currentFiles = form.getValues('files') || [];
+    const newFiles = Array.from(selectedFiles);
+    
+    if (currentFiles.length + newFiles.length > MAX_FILES) {
+        form.setError('files', { message: `You can upload a maximum of ${MAX_FILES} files.` });
+        return;
     }
+
+    newFiles.forEach(file => {
+        if(file.size > MAX_FILE_SIZE) {
+            form.setError('files', { message: `File "${file.name}" exceeds the 10MB size limit.` });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = e.target?.result as string;
+            const updatedFiles = [...(form.getValues('files') || []), { fileName: file.name, dataUri: dataUrl }];
+            form.setValue('files', updatedFiles, { shouldValidate: true });
+        };
+        reader.readAsDataURL(file);
+    });
+
+    event.target.value = ''; // Reset file input
   };
+  
+  const removeFile = (index: number) => {
+    const currentFiles = form.getValues('files') || [];
+    const updatedFiles = currentFiles.filter((_, i) => i !== index);
+    form.setValue('files', updatedFiles, { shouldValidate: true });
+  }
 
   const handleDownload = () => {
     if (!results) return;
@@ -146,26 +178,16 @@ export function PlanningAssessor() {
   };
 
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: FormValues) {
     setIsLoading(true);
     setError(null);
     setResults(null);
-
-    let submissionData: { applicationDetails: string; fileData?: string } = {
-        applicationDetails: values.applicationDetails || '',
-    };
-    if (values.fileData) {
-        submissionData.fileData = values.fileData;
-    }
-
+    
     try {
-      // If there are no application details, but there is a file,
-      // populate the details with a placeholder message.
-      if (!submissionData.applicationDetails && submissionData.fileData) {
-        submissionData.applicationDetails = `File uploaded: ${values.fileName}.\nContent will be processed on the server.`
-      }
-      
-      const assessmentResult = await getPlanningAssessment(submissionData);
+      const assessmentResult = await getPlanningAssessment({
+          applicationDetails: values.applicationDetails || '',
+          files: values.files || [],
+      });
 
       if (!assessmentResult.success) {
         throw new Error(assessmentResult.error || "Failed to get planning assessment.");
@@ -207,11 +229,11 @@ export function PlanningAssessor() {
     </div>
   );
 
-  const fileName = form.watch('fileName');
+  const uploadedFiles = form.watch('files') || [];
 
   return (
     <div className="container mx-auto p-4 sm:p-6 lg:p-8">
-      <div className="space-y-8">
+      <div className="grid grid-cols-1 gap-8">
         <div>
           <Card>
             <CardHeader>
@@ -219,18 +241,18 @@ export function PlanningAssessor() {
                 Planning Application
               </CardTitle>
               <CardDescription>
-                Enter details below or upload a document to begin the assessment.
+                Enter details below or upload documents to begin the assessment.
               </CardDescription>
             </CardHeader>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)}>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                    <FormField
                     control={form.control}
                     name="applicationDetails"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Application Details</FormLabel>
+                        <FormLabel>Application Details (Optional)</FormLabel>
                         <FormControl>
                           <Textarea
                             placeholder="e.g., Proposal for a two-storey rear extension at 123 Planning Lane..."
@@ -242,24 +264,29 @@ export function PlanningAssessor() {
                       </FormItem>
                     )}
                   />
-                  <div className="text-center text-sm text-muted-foreground">OR</div>
+                  
                   <FormField
                     control={form.control}
-                    name="fileData"
+                    name="files"
                     render={() => (
                       <FormItem>
-                        <FormLabel>Upload Document</FormLabel>
+                        <FormLabel>Upload Documents ({uploadedFiles.length}/{MAX_FILES})</FormLabel>
                         <FormControl>
                           <div className="relative">
-                            <Button type="button" variant="outline" className="w-full justify-start text-muted-foreground">
-                               <Upload className="mr-2" />
-                               {fileName || 'Select a file...'}
+                            <Button type="button" variant="outline" className="w-full justify-start text-muted-foreground" asChild>
+                               <label htmlFor="file-upload" className="flex items-center cursor-pointer w-full">
+                                <Upload className="mr-2" />
+                                 Click to select files...
+                               </label>
                             </Button>
                             <Input
+                                id="file-upload"
                                 type="file"
-                                className="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"
+                                className="sr-only"
                                 onChange={handleFileChange}
                                 accept=".txt,.md,.pdf,.doc,.docx"
+                                multiple
+                                disabled={isLoading || uploadedFiles.length >= MAX_FILES}
                             />
                           </div>
                         </FormControl>
@@ -267,6 +294,30 @@ export function PlanningAssessor() {
                       </FormItem>
                     )}
                   />
+
+                   {uploadedFiles.length > 0 && (
+                        <div className="space-y-2">
+                            <h4 className="font-medium text-sm">Selected Files:</h4>
+                            <div className="rounded-md border p-2 space-y-2 max-h-60 overflow-y-auto">
+                                {uploadedFiles.map((file, index) => (
+                                    <div key={index} className="flex items-center justify-between text-sm p-1 bg-muted/50 rounded-md">
+                                        <span className="truncate">{file.fileName}</span>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-6 w-6"
+                                            onClick={() => removeFile(index)}
+                                            disabled={isLoading}
+                                        >
+                                            <X className="h-4 w-4" />
+                                            <span className="sr-only">Remove file</span>
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </CardContent>
                 <CardFooter>
                   <Button type="submit" disabled={isLoading} className="w-full">

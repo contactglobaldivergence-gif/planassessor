@@ -8,7 +8,10 @@ export const PlanningAssessorInputSchema = z.object({
   applicationDetails: z
     .string()
     .describe('The full text details of the planning application, which may include content extracted from an uploaded document.'),
-  fileData: z.string().optional().describe('A base64 encoded data URI of an uploaded file. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'),
+  files: z.array(z.object({
+    fileName: z.string(),
+    dataUri: z.string().describe('A base64 encoded data URI of an uploaded file. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'),
+  })).optional().describe('An array of uploaded files.'),
 });
 export type PlanningAssessorInput = z.infer<typeof PlanningAssessorInputSchema>;
 

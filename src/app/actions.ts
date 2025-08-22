@@ -1,15 +1,26 @@
 'use server';
 
-import { assessApplication, PlanningAssessorInput } from '@/ai/flows/planning-assessor-flow';
+import { assessApplication } from '@/ai/flows/planning-assessor-flow';
+import { PlanningAssessorInput } from '@/ai/schemas';
 import { parseDocument } from '@/app/services/document-parser';
 
 export async function getPlanningAssessment(data: PlanningAssessorInput) {
   try {
     let applicationDetails = data.applicationDetails || '';
 
-    if (data.fileData) {
-      const extractedText = await parseDocument(data.fileData);
-      applicationDetails += `\n\n--- Document Content ---\n${extractedText}`;
+    if (data.files && data.files.length > 0) {
+      const fileContents = await Promise.all(
+        data.files.map(async (file) => {
+          try {
+            const extractedText = await parseDocument(file.dataUri);
+            return `--- Document: ${file.fileName} ---\n${extractedText}`;
+          } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+            return `--- Document: ${file.fileName} ---\n[Error parsing document: ${errorMessage}]`;
+          }
+        })
+      );
+      applicationDetails += `\n\n${fileContents.join('\n\n')}`;
     }
 
     if (!applicationDetails.trim()) {
