@@ -66,6 +66,8 @@ export async function getAllApplications(): Promise<Application[]> {
 }
 
 export async function getLiveDeals(): Promise<Application[]> {
-    const filePath = path.join(process.cwd(), 'src', 'lib', 'data', 'live-deals.csv');
-    return parseLocalCSV(filePath);
+    // This function is no longer reading from a file, as the data is now embedded in the page component.
+    // It is kept here to avoid breaking imports, but it returns an empty array.
+    return Promise.resolve([]);
 }
+
