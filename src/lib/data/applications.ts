@@ -1,7 +1,7 @@
 
 'use server'
 
-import { getStorage, ref, getDownloadURL } from 'firebase/storage';
+import { getStorage, ref, getBytes } from 'firebase/storage';
 import { app } from '@/lib/firebase/client';
 import Papa from 'papaparse';
 
@@ -19,14 +19,8 @@ const storage = getStorage(app);
 async function fetchAndParseCSV(filePath: string): Promise<Application[]> {
     try {
         const fileRef = ref(storage, filePath);
-        const url = await getDownloadURL(fileRef);
-
-        // We need to fetch the file content from the URL
-        const response = await fetch(url);
-        if (!response.ok) {
-            throw new Error(`Failed to fetch CSV file: ${response.statusText}`);
-        }
-        const csvText = await response.text();
+        const bytes = await getBytes(fileRef);
+        const csvText = new TextDecoder('utf-8').decode(bytes);
 
         return new Promise((resolve, reject) => {
             Papa.parse<Application>(csvText, {
