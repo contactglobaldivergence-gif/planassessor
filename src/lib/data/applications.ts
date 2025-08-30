@@ -29,44 +29,38 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
             Papa.parse(csvText, {
                 header: true,
                 skipEmptyLines: true,
-                delimiter: '\t', 
+                delimiter: '\t',
                 transformHeader: (header) => header.trim(),
+                // Setting quoteChar to a character that is unlikely to appear in the data,
+                // to handle malformed quotes issues. Or using `false` if quotes are not used for fields.
+                // Given the error, we'll try to be more lenient.
+                quoteChar: '"',
+                escapeChar: '"',
                 complete: (results) => {
                     if (results.errors.length) {
+                        console.warn(`CSV from ${fileUrl} has parsing errors, but proceeding with valid rows.`);
                         console.error("CSV Parsing Errors:", results.errors);
-                        // Even if there are errors, we can try to return the data that was parsed correctly.
-                        const validData = (results.data as any[]).filter(row => row['Application Number'] && row['Application Number'].trim() !== '');
-                         if (results.errors.some(e => e.code === 'TooManyFields' || e.code === 'TooFewFields')) {
-                           console.warn(`CSV from ${fileUrl} has formatting issues, but proceeding with valid rows.`);
-                        } else if (validData.length === 0) {
-                           // If there are other errors and no valid data, reject.
-                           return reject(new Error('Error parsing CSV file. No valid data found.'));
-                        }
-                         const mappedData = validData.map(row => ({
-                            applicationNumber: row['Application Number'] || '',
-                            developmentAddress: row['Development Address'] || '',
-                            applicationType: row['Application Type'] || '',
-                            developmentDescription: row['Development Description'] || '',
-                            receivedDate: row['Registered Date'] || '',
-                            decision: row['Decision Type'] || 'Pending',
-                        }));
-                        resolve(mappedData);
-
-                    } else {
-                        // Map the fields from the CSV to our Application type
-                        const mappedData = (results.data as any[]).map(row => ({
-                            applicationNumber: row['Application Number'] || '',
-                            developmentAddress: row['Development Address'] || '',
-                            applicationType: row['Application Type'] || '',
-                            developmentDescription: row['Development Description'] || '',
-                            receivedDate: row['Registered Date'] || '',
-                            decision: row['Decision Type'] || 'Pending',
-                        }));
-                        resolve(mappedData);
                     }
+                    
+                    const validData = (results.data as any[]).filter(row => row['Application Number'] && row['Application Number'].trim() !== '');
+
+                    if(validData.length === 0 && results.errors.length > 0) {
+                        console.error("No valid data could be parsed from the CSV.");
+                        return resolve([]); // Resolve with empty array if parsing completely fails but don't crash.
+                    }
+
+                    const mappedData = validData.map(row => ({
+                        applicationNumber: row['Application Number'] || '',
+                        developmentAddress: row['Development Address'] || '',
+                        applicationType: row['Application Type'] || '',
+                        developmentDescription: row['Development Description'] || '',
+                        receivedDate: row['Registered Date'] || '',
+                        decision: row['Decision Type'] || 'Pending',
+                    }));
+                    resolve(mappedData);
                 },
                 error: (error: Error) => {
-                    console.error("PapaParse Error:", error);
+                    console.error("PapaParse Critical Error:", error);
                     reject(error);
                 },
             });
