@@ -1,8 +1,6 @@
 
 'use server'
 
-import { getStorage, ref, getBytes } from 'firebase/storage';
-import { app } from '@/lib/firebase/client';
 import Papa from 'papaparse';
 
 export type Application = {
@@ -14,15 +12,21 @@ export type Application = {
     decision: string;
 };
 
-// Re-initialize storage within each server function to ensure correct context
-const getStorageInstance = () => getStorage(app);
+// This is the public URL for the second file.
+// IMPORTANT: You will need to generate a new access token for this file in the Firebase Console
+// and replace 'YOUR_TOKEN_HERE' with the new token.
+const ALL_APPLICATIONS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Planning_Applications_20250830.csv?alt=media&token=e57eedcc-deee-4bcf-8a36-191de77f4081';
 
-async function fetchAndParseCSV(filePath: string): Promise<Application[]> {
+const LIVE_DEALS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Camden_needs_completion_20250830.csv?alt=media&token=e57eedcc-deee-4bcf-8a36-191de77f4081';
+
+
+async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
     try {
-        const storage = getStorageInstance();
-        const fileRef = ref(storage, filePath);
-        const bytes = await getBytes(fileRef);
-        const csvText = new TextDecoder('utf-8').decode(bytes);
+        const response = await fetch(fileUrl, { cache: 'no-store' }); // Use no-store to ensure fresh data
+        if (!response.ok) {
+            throw new Error(`Failed to fetch CSV: ${response.statusText}`);
+        }
+        const csvText = await response.text();
 
         return new Promise((resolve, reject) => {
             Papa.parse<Application>(csvText, {
@@ -31,10 +35,9 @@ async function fetchAndParseCSV(filePath: string): Promise<Application[]> {
                 complete: (results) => {
                     if (results.errors.length) {
                         console.error("CSV Parsing Errors:", results.errors);
-                        // Filter out empty rows that might cause errors
                         const validData = results.data.filter(row => row.applicationNumber && row.applicationNumber.trim() !== '');
                         if (results.errors.some(e => e.code === 'TooManyFields' || e.code === 'TooFewFields')) {
-                           console.warn(`CSV for ${filePath} has formatting issues, but proceeding with valid rows.`);
+                           console.warn(`CSV from ${fileUrl} has formatting issues, but proceeding with valid rows.`);
                            resolve(validData);
                         } else {
                            reject(new Error('Error parsing CSV file.'));
@@ -50,20 +53,16 @@ async function fetchAndParseCSV(filePath: string): Promise<Application[]> {
             });
         });
     } catch (error) {
-        console.error(`Error fetching or parsing CSV from ${filePath}:`, error);
-        // If it's a permission error, provide a more helpful message.
-        if (error instanceof Error && 'code' in error && error.code === 'storage/unauthorized') {
-            console.error("Authorization error: Make sure your Firebase Storage security rules allow read access from your App Hosting service account.");
-        }
+        console.error(`Error fetching or parsing CSV from ${fileUrl}:`, error);
         return []; // Return empty array on error
     }
 }
 
 
 export async function getAllApplications(): Promise<Application[]> {
-    return fetchAndParseCSV('gs://planassessor.firebasestorage.app/Planning_Applications_20250830.csv');
+    return fetchAndParseCSV(ALL_APPLICATIONS_URL);
 }
 
 export async function getLiveDeals(): Promise<Application[]> {
-    return fetchAndParseCSV('gs://planassessor.firebasestorage.app/Camden_needs_completion_20250830.csv');
+    return fetchAndParseCSV(LIVE_DEALS_URL);
 }
