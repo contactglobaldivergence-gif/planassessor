@@ -26,30 +26,41 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
         const csvText = await response.text();
 
         return new Promise((resolve, reject) => {
-            Papa.parse<Application>(csvText, {
+            Papa.parse(csvText, {
                 header: true,
                 skipEmptyLines: true,
-                delimiter: '\t', // Explicitly set the delimiter to tab
+                delimiter: '\t', 
                 transformHeader: (header) => header.trim(),
                 complete: (results) => {
                     if (results.errors.length) {
                         console.error("CSV Parsing Errors:", results.errors);
-                        const validData = results.data.filter(row => row.applicationNumber && row.applicationNumber.trim() !== '');
-                        if (results.errors.some(e => e.code === 'TooManyFields' || e.code === 'TooFewFields')) {
+                        // Even if there are errors, we can try to return the data that was parsed correctly.
+                        const validData = (results.data as any[]).filter(row => row['Application Number'] && row['Application Number'].trim() !== '');
+                         if (results.errors.some(e => e.code === 'TooManyFields' || e.code === 'TooFewFields')) {
                            console.warn(`CSV from ${fileUrl} has formatting issues, but proceeding with valid rows.`);
-                           resolve(validData);
-                        } else {
-                           reject(new Error('Error parsing CSV file.'));
+                        } else if (validData.length === 0) {
+                           // If there are other errors and no valid data, reject.
+                           return reject(new Error('Error parsing CSV file. No valid data found.'));
                         }
+                         const mappedData = validData.map(row => ({
+                            applicationNumber: row['Application Number'] || '',
+                            developmentAddress: row['Development Address'] || '',
+                            applicationType: row['Application Type'] || '',
+                            developmentDescription: row['Development Description'] || '',
+                            receivedDate: row['Registered Date'] || '',
+                            decision: row['Decision Type'] || 'Pending',
+                        }));
+                        resolve(mappedData);
+
                     } else {
                         // Map the fields from the CSV to our Application type
-                        const mappedData = results.data.map(row => ({
-                            applicationNumber: (row as any)['Application Number'] || '',
-                            developmentAddress: (row as any)['Development Address'] || '',
-                            applicationType: (row as any)['Application Type'] || '',
-                            developmentDescription: (row as any)['Development Description'] || '',
-                            receivedDate: (row as any)['Registered Date'] || '',
-                            decision: (row as any)['Decision Type'] || 'Pending',
+                        const mappedData = (results.data as any[]).map(row => ({
+                            applicationNumber: row['Application Number'] || '',
+                            developmentAddress: row['Development Address'] || '',
+                            applicationType: row['Application Type'] || '',
+                            developmentDescription: row['Development Description'] || '',
+                            receivedDate: row['Registered Date'] || '',
+                            decision: row['Decision Type'] || 'Pending',
                         }));
                         resolve(mappedData);
                     }
