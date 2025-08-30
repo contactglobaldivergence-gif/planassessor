@@ -19,7 +19,7 @@ const LIVE_DEALS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor
 
 async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
     try {
-        const response = await fetch(fileUrl, { cache: 'no-store' }); // Use no-store to ensure fresh data
+        const response = await fetch(fileUrl, { cache: 'no-store' });
         if (!response.ok) {
             throw new Error(`Failed to fetch CSV: ${response.statusText}`);
         }
@@ -30,23 +30,21 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
                 header: true,
                 skipEmptyLines: true,
                 delimiter: '\t',
-                transformHeader: (header) => header.trim(),
-                // Setting quoteChar to a character that is unlikely to appear in the data,
-                // to handle malformed quotes issues. Or using `false` if quotes are not used for fields.
-                // Given the error, we'll try to be more lenient.
                 quoteChar: '"',
                 escapeChar: '"',
                 complete: (results) => {
                     if (results.errors.length) {
-                        console.warn(`CSV from ${fileUrl} has parsing errors, but proceeding with valid rows.`);
-                        console.error("CSV Parsing Errors:", results.errors);
+                        console.warn(`[CSV PARSING] Found ${results.errors.length} errors in ${fileUrl}.`);
+                        // Log only the first 5 errors to avoid crashing from a massive error object.
+                        console.error("First 5 CSV Parsing Errors:", results.errors.slice(0, 5));
                     }
                     
                     const validData = (results.data as any[]).filter(row => row['Application Number'] && row['Application Number'].trim() !== '');
 
                     if(validData.length === 0 && results.errors.length > 0) {
                         console.error("No valid data could be parsed from the CSV.");
-                        return resolve([]); // Resolve with empty array if parsing completely fails but don't crash.
+                        // Resolve with empty array if parsing completely fails but don't crash the server.
+                        return resolve([]); 
                     }
 
                     const mappedData = validData.map(row => ({
