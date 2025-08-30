@@ -76,4 +76,3 @@ export async function getAllApplications(): Promise<Application[]> {
 export async function getLiveDeals(): Promise<Application[]> {
     return fetchAndParseCSV(LIVE_DEALS_URL);
 }
-
