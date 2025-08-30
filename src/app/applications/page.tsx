@@ -1,13 +1,15 @@
 
-import { applications } from "@/lib/data/applications";
 import { ApplicationsTable } from "@/components/applications-table";
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarTrigger, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarContent } from "@/components/ui/sidebar";
 import { Scale, LayoutDashboard, Files } from "lucide-react";
 import Link from "next/link";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { getAllApplications, getLiveDeals } from "@/lib/data/applications";
 
 
-export default function ApplicationsPage() {
-    const data = applications;
+export default async function ApplicationsPage() {
+    const allApplicationsData = await getAllApplications();
+    const liveDealsData = await getLiveDeals();
 
     return (
         <SidebarProvider>
@@ -51,7 +53,18 @@ export default function ApplicationsPage() {
                     </div>
                 </header>
                 <main className="flex-1 p-4 sm:p-6 lg:p-8">
-                    <ApplicationsTable data={data} />
+                    <Tabs defaultValue="all">
+                        <TabsList>
+                            <TabsTrigger value="all">All Applications</TabsTrigger>
+                            <TabsTrigger value="live">Live Deals</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="all">
+                            <ApplicationsTable data={allApplicationsData} />
+                        </TabsContent>
+                        <TabsContent value="live">
+                            <ApplicationsTable data={liveDealsData} />
+                        </TabsContent>
+                    </Tabs>
                 </main>
             </SidebarInset>
         </SidebarProvider>

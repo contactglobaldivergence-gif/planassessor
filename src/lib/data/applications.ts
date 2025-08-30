@@ -1,4 +1,10 @@
 
+'use server'
+
+import { getStorage, ref, getDownloadURL } from 'firebase/storage';
+import { app } from '@/lib/firebase/client';
+import Papa from 'papaparse';
+
 export type Application = {
     applicationNumber: string;
     developmentAddress: string;
@@ -8,30 +14,49 @@ export type Application = {
     decision: string;
 };
 
-// This is dummy data. We will replace this with data from the CSV file.
-export const applications: Application[] = [
-    {
-        "applicationNumber": "2023/1234/P",
-        "developmentAddress": "123 Fake Street, Camden, London, NW1 0NE",
-        "applicationType": "Householder",
-        "developmentDescription": "Erection of a single storey rear extension.",
-        "receivedDate": "2023-01-15T00:00:00.000Z",
-        "decision": "Granted"
-    },
-    {
-        "applicationNumber": "2023/5678/P",
-        "developmentAddress": "456 Main Road, Camden, London, WC1B 3DG",
-        "applicationType": "Full Planning Permission",
-        "developmentDescription": "Change of use from office (Class B1) to 5 residential units (Class C3).",
-        "receivedDate": "2023-02-20T00:00:00.000Z",
-        "decision": "Refused"
-    },
-    {
-        "applicationNumber": "2023/9101/P",
-        "developmentAddress": "789 Side Avenue, Camden, London, N6 6BB",
-        "applicationType": "Listed Building Consent",
-        "developmentDescription": "Internal alterations to a Grade II listed building.",
-        "receivedDate": "2023-03-10T00:00:00.000Z",
-        "decision": "Granted"
+const storage = getStorage(app);
+
+async function fetchAndParseCSV(filePath: string): Promise<Application[]> {
+    try {
+        const fileRef = ref(storage, filePath);
+        const url = await getDownloadURL(fileRef);
+
+        // We need to fetch the file content from the URL
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Failed to fetch CSV file: ${response.statusText}`);
+        }
+        const csvText = await response.text();
+
+        return new Promise((resolve, reject) => {
+            Papa.parse<Application>(csvText, {
+                header: true,
+                skipEmptyLines: true,
+                complete: (results) => {
+                    if (results.errors.length) {
+                        console.error("CSV Parsing Errors:", results.errors);
+                        reject(new Error('Error parsing CSV file.'));
+                    } else {
+                        resolve(results.data);
+                    }
+                },
+                error: (error: Error) => {
+                    console.error("PapaParse Error:", error);
+                    reject(error);
+                },
+            });
+        });
+    } catch (error) {
+        console.error(`Error fetching or parsing CSV from ${filePath}:`, error);
+        return []; // Return empty array on error
     }
-];
+}
+
+
+export async function getAllApplications(): Promise<Application[]> {
+    return fetchAndParseCSV('gs://planassessor.firebasestorage.app/Planning_Applications_20250830.csv');
+}
+
+export async function getLiveDeals(): Promise<Application[]> {
+    return fetchAndParseCSV('gs://planassessor.firebasestorage.app/Camden_needs_completion_20250830.csv');
+}
