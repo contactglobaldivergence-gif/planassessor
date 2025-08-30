@@ -9,48 +9,7 @@ import { getAllApplications, getLiveDeals, Application } from "@/lib/data/applic
 
 export default async function ApplicationsPage() {
     const allApplicationsData = await getAllApplications();
-    const liveDealsData: Application[] = [
-    {
-      applicationNumber: '2025/3403/T',
-      developmentAddress: '30 Eton Avenue London NW3 3HL',
-      applicationType: 'Application for Works to Tree(s) covered by a TPO',
-      developmentDescription: '(TPO REF: C1310 2023) REAR GARDEN: 1 x Ash (T1) - Fell to ground level.',
-      receivedDate: '08/08/2025',
-      decision: 'Pending'
-    },
-    {
-      applicationNumber: '2025/3153/T',
-      developmentAddress: 'Admiral\'s House Admiral\'s Walk London NW3 6RS',
-      applicationType: 'Notification of Intended Works to Tree(s) in a Conservation Area',
-      developmentDescription: 'REAR GARDEN: 1 x Tulip Tree (T1) - Reduce live, over-extended branches by 1m - 1.5m length reduction. FRONT GARDEN: 1 x Lime (T2) - Reduce live, rubbing, over-extended branches by 0.2m - 0.5m length reduction, entire canopy and growing toward foot path and road. 1 x London Plane (T3) - Remove diseased branches entire canopy. 1 x Lime (T5) - Remove diseased branches entire canopy. 1 x London Plane (T5) - Crown reduction height and spread by 1.5m - 2m.',
-      receivedDate: '27/08/2025',
-      decision: 'Pending'
-    },
-    {
-      applicationNumber: '2025/3713/T',
-      developmentAddress: '46 Platt\'s Lane London NW3 7NT',
-      applicationType: 'Notification of Intended Works to Tree(s) in a Conservation Area',
-      developmentDescription: 'REAR GARDEN: 1 x Plum (Prunus spp.) (T2) - Fell to ground level. 1 x Red Robin (S2) - Fell to ground level.',
-      receivedDate: '27/08/2025',
-      decision: 'Pending'
-    },
-    {
-      applicationNumber: '2025/3726/T',
-      developmentAddress: '106 Goldhurst Terrace London NW6 3QD',
-      applicationType: 'Notification of Intended Works to Tree(s) in a Conservation Area',
-      developmentDescription: 'REAR GARDEN: 1 x London Plane (T1) - Reduce growth over boundaries of 56 and 54 Aberdare Gardens by up to 3m to provide clearance.',
-      receivedDate: '27/08/2025',
-      decision: 'Pending'
-    },
-    {
-      applicationNumber: '2025/3459/T',
-      developmentAddress: 'Devonshire House School 2 - 6 Arkwright Road London NW3 6AA',
-      applicationType: 'Notification of Intended Works to Tree(s) in a Conservation Area',
-      developmentDescription: 'REAR GARDEN: 1 x Sycamore (T1) - Fell to ground level.',
-      receivedDate: '07/08/2025',
-      decision: 'Pending'
-    }
-    ];
+    const liveDealsData = await getLiveDeals();
 
     return (
         <SidebarProvider>
