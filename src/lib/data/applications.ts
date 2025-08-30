@@ -36,7 +36,7 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
                     if (results.errors.length) {
                         console.warn(`[CSV PARSING] Found ${results.errors.length} errors in ${fileUrl}.`);
                         // Log only the first 5 errors to avoid crashing from a massive error object.
-                        console.error("First 5 CSV Parsing Errors:", results.errors.slice(0, 5));
+                        console.warn("First 5 CSV Parsing Errors:", results.errors.slice(0, 5));
                     }
                     
                     const validData = (results.data as any[]).filter(row => row['Application Number'] && row['Application Number'].trim() !== '');
