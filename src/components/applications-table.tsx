@@ -78,7 +78,12 @@ export const columns: ColumnDef<Application>[] = [
     accessorKey: "receivedDate",
     header: "Received",
     cell: ({ row }) => {
-        const date = new Date(row.getValue("receivedDate"));
+        const dateStr = row.getValue("receivedDate");
+        if (typeof dateStr !== 'string' || !/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
+            return <div>Invalid Date</div>;
+        }
+        const [day, month, year] = dateStr.split('/');
+        const date = new Date(`${year}-${month}-${day}`);
         return <div>{date.toLocaleDateString()}</div>
     },
   },
@@ -86,7 +91,7 @@ export const columns: ColumnDef<Application>[] = [
     accessorKey: "decision",
     header: "Decision",
     cell: ({ row }) => (
-      <div className="font-medium">{row.getValue("decision")}</div>
+      <div className="font-medium">{row.getValue("decision") || 'Pending'}</div>
     ),
   },
   {

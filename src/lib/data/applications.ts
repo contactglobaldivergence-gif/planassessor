@@ -12,8 +12,6 @@ export type Application = {
     decision: string;
 };
 
-// IMPORTANT: You will need to generate a new access token for this file in the Firebase Console
-// and replace 'YOUR_TOKEN_HERE' with the new token.
 const ALL_APPLICATIONS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Planning_Applications_20250830.csv?alt=media&token=b58d3fae-3924-4125-a05b-53384293e555';
 
 const LIVE_DEALS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Camden_needs_completion_20250830.csv?alt=media&token=e57eedcc-deee-4bcf-8a36-191de77f4081';
@@ -31,6 +29,8 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
             Papa.parse<Application>(csvText, {
                 header: true,
                 skipEmptyLines: true,
+                delimiter: '\t', // Explicitly set the delimiter to tab
+                transformHeader: (header) => header.trim(),
                 complete: (results) => {
                     if (results.errors.length) {
                         console.error("CSV Parsing Errors:", results.errors);
@@ -42,7 +42,16 @@ async function fetchAndParseCSV(fileUrl: string): Promise<Application[]> {
                            reject(new Error('Error parsing CSV file.'));
                         }
                     } else {
-                        resolve(results.data);
+                        // Map the fields from the CSV to our Application type
+                        const mappedData = results.data.map(row => ({
+                            applicationNumber: (row as any)['Application Number'] || '',
+                            developmentAddress: (row as any)['Development Address'] || '',
+                            applicationType: (row as any)['Application Type'] || '',
+                            developmentDescription: (row as any)['Development Description'] || '',
+                            receivedDate: (row as any)['Registered Date'] || '',
+                            decision: (row as any)['Decision Type'] || 'Pending',
+                        }));
+                        resolve(mappedData);
                     }
                 },
                 error: (error: Error) => {
