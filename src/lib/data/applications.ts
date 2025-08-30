@@ -12,10 +12,9 @@ export type Application = {
     decision: string;
 };
 
-// This is the public URL for the second file.
 // IMPORTANT: You will need to generate a new access token for this file in the Firebase Console
 // and replace 'YOUR_TOKEN_HERE' with the new token.
-const ALL_APPLICATIONS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Planning_Applications_20250830.csv?alt=media&token=e57eedcc-deee-4bcf-8a36-191de77f4081';
+const ALL_APPLICATIONS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Planning_Applications_20250830.csv?alt=media&token=b58d3fae-3924-4125-a05b-53384293e555';
 
 const LIVE_DEALS_URL = 'https://firebasestorage.googleapis.com/v0/b/planassessor.firebasestorage.app/o/Camden_needs_completion_20250830.csv?alt=media&token=e57eedcc-deee-4bcf-8a36-191de77f4081';
 
