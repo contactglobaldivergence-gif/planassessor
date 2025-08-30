@@ -27,13 +27,15 @@ async function parseLocalCSV(filePath: string): Promise<Application[]> {
                 complete: (results) => {
                     if (results.errors.length) {
                         console.warn(`[CSV PARSING] Found ${results.errors.length} errors in ${filePath}.`);
-                        console.warn("First 5 CSV Parsing Errors:", results.errors.slice(0, 5));
+                        // Log only the first 5 errors to avoid crashing from a massive error object.
+                        console.error("First 5 CSV Parsing Errors:", results.errors.slice(0, 5));
                     }
                     
                     const validData = (results.data as any[]).filter(row => row && row['Application Number'] && row['Application Number'].trim() !== '');
 
                     if(validData.length === 0 && results.errors.length > 0) {
                         console.error("No valid data could be parsed from the CSV.");
+                        // Resolve with empty array if parsing completely fails but don't crash the server.
                         return resolve([]); 
                     }
 
@@ -70,4 +72,3 @@ export async function getLiveDeals(): Promise<Application[]> {
     // It is kept here to avoid breaking imports, but it returns an empty array.
     return Promise.resolve([]);
 }
-
