@@ -9,7 +9,7 @@ import { getAllApplications, getLiveDeals, Application } from "@/lib/data/applic
 
 export default async function ApplicationsPage() {
     const allApplicationsData = await getAllApplications();
-    const liveDealsData = await getLiveDeals();
+    // const liveDealsData = await getLiveDeals();
 
     return (
         <SidebarProvider>
@@ -53,7 +53,7 @@ export default async function ApplicationsPage() {
                     </div>
                 </header>
                 <main className="flex-1 p-4 sm:p-6 lg:p-8">
-                    <Tabs defaultValue="all">
+                    {/* <Tabs defaultValue="all">
                         <TabsList>
                             <TabsTrigger value="all">All Applications</TabsTrigger>
                             <TabsTrigger value="live">Live Deals</TabsTrigger>
@@ -64,7 +64,8 @@ export default async function ApplicationsPage() {
                         <TabsContent value="live">
                             <ApplicationsTable data={liveDealsData} />
                         </TabsContent>
-                    </Tabs>
+                    </Tabs> */}
+                    <ApplicationsTable data={allApplicationsData} />
                 </main>
             </SidebarInset>
         </SidebarProvider>
