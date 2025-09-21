@@ -1,0 +1,28 @@
+# The name of the backend resource in Firebase
+# IMPORTANT: This value must be the same as the backendId in your firebase.json
+# For us, this is the name of the web framework that we are using
+backend: nextn
+# The region to deploy your backend
+region: us-central1
+# The command to build your custom code
+build: npm run build
+# The command to start your custom code
+start: npm start
+# The number of CPUs to allocate to your backend
+cpu: 2
+# The amount of memory to allocate to your backend
+memory: 4Gi
+# The minimum number of instances to keep running
+minInstances: 0
+# The maximum number of instances to scale to
+maxInstances: 10
+# The number of concurrent requests to allow per instance
+concurrency: 1000
+# The environment variables to set
+# env:
+#   - variable: MY_VARIABLE
+#     value: 'my-value'
+#   - variable: ANOTHER_VARIABLE
+#     value: 'another-value'
+#   - variable: A_SECRET
+#     secret: a-secret-in-secret-manager
